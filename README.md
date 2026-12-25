@@ -19,7 +19,7 @@ Rainy 是一个面向《现代战舰》（Modern Warships）PC 端的本地资�
 
 ## 下载与安装
 
-到仓库的 [`installer/Rainy-Setup-0.1.0.exe`](installer/Rainy-Setup-0.1.0.exe) 下载安装程序（Windows x64）：
+到 [Releases](https://github.com/Sirin12315/Rainy/releases/latest) 下载安装程序 `Rainy-Setup-0.1.0.exe`（Windows x64）：
 
 - 按当前用户安装（无需管理员权限），默认装到 `%LOCALAPPDATA%\Programs\Rainy`，安装时可改目录；
 - 写入开始菜单与桌面快捷方式，并在「设置 → 应用」里登记卸载项；
@@ -72,7 +72,7 @@ PhotoCraft 的 Web 构建产物（WebAssembly + JS + 许可与署名文件，共
 makensis.exe /INPUTCHARSET UTF8 /DAPP_EXE=rainy-app.exe /DOUTFILE=Rainy-Setup-0.1.0.exe E:\path\to\Rainy\rust\installer\Rainy.nsi
 ```
 
-3. 编译完成后删除 `installer/` 里的临时 `rainy-app.exe`，把产物 `Rainy-Setup-0.1.0.exe` 留在 `installer/`。
+3. 编译完成后删除 `installer/` 里的临时 `rainy-app.exe`，把产物 `Rainy-Setup-0.1.0.exe` 上传到 GitHub Releases（安装程序不打进 git 仓库）。
 
 静默安装 / 卸载参数：`Rainy-Setup-0.1.0.exe /S /D=<安装目录>`（`/D=` 必须放最后且不加引号），
 `<安装目录>\Uninstall.exe /S`。
@@ -107,7 +107,7 @@ crates/
     ui/               index.html、css/、js/、vendor/（three.js 等）
     photocraft/       内置的 PhotoCraft Web 资源（14 个文件，编译时内嵌进 exe）
   rainy-spike/        命令行调试工具
-installer/            安装程序脚本（Rainy.nsi）与编译好的安装程序（Rainy-Setup-0.1.0.exe）
+installer/            安装程序脚本（Rainy.nsi）；编译出的安装程序发布在 Releases
 tools/                清单生成脚本（sync_game_data.py / sync_decals.py / sync_avatars.py）
 ```
 
