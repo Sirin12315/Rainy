@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rainy · 图片编辑</title>
+<link rel="stylesheet" href="./css/img-editor.css">
+</head>
+<body>
+<!-- 不再单独占一行标题栏：整窗只有 PhotoCraft 自己的菜单栏这一条。
+     Rainy 标识盖住菜单栏左端原 PhotoCraft 图标；右侧空白处叠放状态「贴上船只」与窗口按钮；
+     中间空隙才是拖动区，菜单项保持可点。 -->
+<div class="ed-top" id="edTop">
+  <span class="ed-badge" id="edBadge" data-tauri-drag-region="deep" role="img" aria-label="Rainy">
+    <i></i><i></i><i></i>
+  </span>
+  <div class="ed-drag" id="edDrag" data-tauri-drag-region="deep" title="拖动窗口 · 双击最大化" hidden></div>
+  <span id="edName" hidden></span><span id="edDims" hidden></span>
+  <div class="ed-corner">
+    <div class="ed-status" id="edStatus" data-kind="load" data-tauri-drag-region="deep" title=""><span class="ed-dot"></span><span id="edStatusText">正在启动…</span></div>
+    <button type="button" class="ed-btn ed-btn-primary" id="edApply" disabled title="先把图片保存回 Rainy，再贴到主窗口当前船只的贴图上">贴上船只</button>
+    <div class="winctrl">
+      <button type="button" class="winbtn" id="edMin" title="最小化" aria-label="最小化">
+        <svg viewBox="0 0 11 11"><path d="M1 6h9" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>
+      </button>
+      <button type="button" class="winbtn" id="edMax" title="最大化 / 还原" aria-label="最大化">
+        <svg viewBox="0 0 11 11"><rect x="1.5" y="1.5" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
+      <button type="button" class="winbtn winbtn-close" id="edClose" title="关闭" aria-label="关闭">
+        <svg viewBox="0 0 11 11"><path d="M2 2l7 7M9 2l-7 7" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+<main class="ed-stage">
+  <iframe id="edFrame" title="PhotoCraft 图片编辑器"></iframe>
+  <div class="ed-overlay" id="edOverlay">
+    <div class="ed-card">
+      <div class="ed-spin" id="edSpin"></div>
+      <div class="ed-ov-title" id="edOvTitle">正在启动 PhotoCraft…</div>
+      <div class="ed-ov-sub" id="edOvSub">首次启动需要载入约 35 MB 的编辑器内核</div>
+      <button type="button" class="ed-btn ed-hidden" id="edRetry">重试</button>
+    </div>
+  </div>
+</main>
+<div class="ed-toast" id="edToast" hidden></div>
+<script type="module" src="./js/img-editor.js"></script>
+</body>
+</html>

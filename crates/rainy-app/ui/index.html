@@ -1,0 +1,797 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rainy</title>
+  <script>
+    /* 首屏前套用已保存的主题，避免浅色主题闪一下深色 */
+    try {
+      if (localStorage.getItem('rainy.theme') === 'light') document.documentElement.dataset.theme = 'light';
+      var ra = parseInt(localStorage.getItem('rainy.accent'), 10);
+      if (ra >= 0 && ra <= 6) document.documentElement.dataset.accent = String(ra);
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/app.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.js",
+      "three-mesh-bvh": "./vendor/three-mesh-bvh.module.js"
+    }
+  }
+  </script>
+</head>
+<body>
+<div id="app">
+  <header class="titlebar">
+    <div class="brand">
+      <span class="brand-mark"><i></i><i></i><i></i></span>
+      <span class="brand-name">RAINY</span>
+      <span class="brand-sub">现代战舰 · 涂装与音频工坊</span>
+    </div>
+    <div class="title-drag" data-tauri-drag-region id="titleDrag"></div>
+    <div class="winctrl">
+      <button type="button" class="winbtn" id="winMin" title="最小化" aria-label="最小化">
+        <svg viewBox="0 0 11 11"><path d="M1 6h9" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>
+      </button>
+      <button type="button" class="winbtn" id="winMax" title="最大化 / 还原" aria-label="最大化">
+        <svg viewBox="0 0 11 11"><rect x="1.5" y="1.5" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
+      <button type="button" class="winbtn winbtn-close" id="winClose" title="关闭" aria-label="关闭">
+        <svg viewBox="0 0 11 11"><path d="M2 2l7 7M9 2l-7 7" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <nav class="navbar">
+    <button type="button" class="nav-item active" data-tab="tex">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M8 1.8 13.6 4.7v6.6L8 14.2 2.4 11.3V4.7L8 1.8Z"/><path d="M2.6 4.8 8 7.6l5.4-2.8M8 7.6v6.5"/></svg>贴图 · 三维</button>
+    <button type="button" class="nav-item" data-tab="decal">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M2.6 2.6h10.8v7.1l-3.7 3.7H2.6V2.6Z"/><path d="M10 13.4v-3.9h3.4"/></svg>贴花</button>
+    <button type="button" class="nav-item" data-tab="avatar">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5.4" r="2.6"/><path d="M2.9 13.6c0-2.6 2.2-4.4 5.1-4.4s5.1 1.8 5.1 4.4"/></svg>头像</button>
+    <button type="button" class="nav-item" data-tab="voice">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5.4" y="2" width="5.2" height="8" rx="2.6"/><path d="M3.4 7.6a4.6 4.6 0 0 0 9.2 0M8 12.2v2M5.7 14.2h4.6"/></svg>语音包</button>
+    <button type="button" class="nav-item" data-tab="sfx">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 6.1h2.9L8.4 3v10L5.1 9.9H2.2V6.1Z"/><path d="M10.7 5.6a3.4 3.4 0 0 1 0 4.8M12.5 3.9a6 6 0 0 1 0 8.2"/></svg>音效 / 特效</button>
+    <button type="button" class="nav-item" data-tab="edit">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 8h2M5 4.5v7M8 2.5v11M11 5.5v5M14 7.2v1.6"/></svg>音频编辑</button>
+    <button type="button" class="nav-item" data-tab="log">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.4 3.6h11.2M2.4 8h8.6M2.4 12.4h6.4"/></svg>日志</button>
+    <button type="button" class="nav-item" data-tab="settings">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.7v1.7M8 12.6v1.7M1.7 8h1.7M12.6 8h1.7M3.55 3.55l1.2 1.2M11.25 11.25l1.2 1.2M12.45 3.55l-1.2 1.2M4.75 11.25l-1.2 1.2"/></svg>设置</button>
+    <span class="nav-spacer"></span>
+    <button type="button" class="gamedir-chip" id="gameDirChip" title="点击选择游戏根目录">
+      <span class="dot"></span><span id="gameDirText">未设置游戏目录</span>
+    </button>
+  </nav>
+
+  <main class="workspace">
+    <!-- ============ 01 贴图 · 三维 ============ -->
+    <section class="tabpane active" id="pane-tex">
+      <aside class="side-col unit-side">
+        <div class="side-head">
+          <div class="panel-title">贴图单位<span class="count" id="texCount"></span></div>
+          <button type="button" class="btn btn-xs" id="texRefresh" title="重新读取索引状态与单位列表">刷新</button>
+        </div>
+        <div class="unit-info" id="unitInfo"><div class="ui-empty">从下方列表选一个单位开始涂装</div></div>
+        <div class="filter-row" id="texFilters"></div>
+        <div class="searchbox sm unit-search" id="texSearchBox">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5L14 14"/></svg>
+          <input type="text" id="texSearch" placeholder="搜索单位名 / ID / 分类" autocomplete="off" spellcheck="false">
+          <button type="button" class="search-clear hidden" id="texSearchClear" title="清空搜索" aria-label="清空搜索"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>
+          <kbd>Ctrl+F</kbd>
+        </div>
+        <div class="opnote hidden" id="texIndexNote">
+          <span id="texIndexNoteText"></span>
+          <button type="button" class="btn btn-xs btn-primary-ghost" id="texRebuildBtn">重建索引</button>
+        </div>
+        <div class="unit-list" id="unitList"></div>
+      </aside>
+      <section class="viewport-wrap">
+        <div class="viewport">
+          <canvas id="scene3d"></canvas>
+          <div class="vp-hint" id="vpHint">左键涂抹 · 右键旋转 · 滚轮缩放 · 双击复位</div>
+          <div class="vp-bottom">
+            <span class="vp-status" id="vpStatus">未载入模型</span>
+          </div>
+          <div class="vp-bars">
+            <div class="paint-bar hidden" id="equipPaintBar" role="group" aria-label="装备涂装">
+              <span class="paint-title" id="epTitle">装备涂装</span>
+              <span class="seg paint-tabs hidden" id="epTexTabs" role="tablist" aria-label="装备贴图"></span>
+              <span class="paint-state" id="epState"></span>
+              <span class="paint-actions">
+                <button type="button" class="btn btn-xs btn-danger-ghost" id="epRestore" title="删除另存贴图与未保存的修改，画布恢复为游戏里当前的装备贴图（不改游戏文件）" disabled>还原原贴图</button>
+                <button type="button" class="btn btn-xs btn-primary" id="epSave" title="把当前装备贴图另存到 Rainy 数据目录（只在本工具里显示，不改游戏文件；要进游戏请用右下角「写入游戏」）" disabled>保存贴图</button>
+                <button type="button" class="btn btn-xs btn-primary-ghost" id="epBack" title="退出装备涂装，返回整船 (Esc)">← 返回整船</button>
+              </span>
+            </div>
+            <div class="place-bar hidden" id="placeBar" role="group" aria-label="摆放图片">
+              <span class="place-title" id="placeTitle">摆放图片</span>
+              <span class="place-info" id="placeInfo"></span>
+              <span class="place-actions">
+                <button type="button" class="btn btn-xs" id="placeReset" title="恢复为默认位置与大小（落在当前视角中心的船体表面）">恢复默认</button>
+                <button type="button" class="btn btn-xs" id="placeCancel" title="放弃本次调整 (Esc)">取消</button>
+                <button type="button" class="btn btn-xs btn-primary" id="placeOk" title="保存位置与大小并贴到船上 (Enter)">完成并贴上</button>
+              </span>
+            </div>
+          </div>
+          <div class="vp-loading" id="vpLoading" hidden>
+            <div><div class="spin"></div><div id="vpLoadingText">正在载入模型与贴图…</div></div>
+          </div>
+          <div class="vp-error" id="vpError" hidden></div>
+        </div>
+      </section>
+      <aside class="side-col tool-side">
+        <section class="panel tool-panel">
+        <div class="tool-scroll">
+          <div class="panel-title">工具</div>
+          <div class="tool-list" id="toolSeg">
+            <button type="button" class="tool-item on" data-tool="0" title="左键涂抹贴图">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 13.4l.8-3L11.2 2.6a1.5 1.5 0 0 1 2.2 2.2L5.6 12.6l-3 .8Z"/><path d="M10 3.8l2.2 2.2"/></svg>画笔</button>
+            <div class="tool-sub">
+              <div class="tool-label">颜色</div>
+              <div class="brush-row">
+                <div class="swatches" id="brushSwatches">
+                  <button type="button" class="swatch-btn" data-color="#ffffff" style="--c:#ffffff" title="白色"></button>
+                  <button type="button" class="swatch-btn" data-color="#000000" style="--c:#000000" title="黑色"></button>
+                  <button type="button" class="swatch-btn" data-color="#ff4646" style="--c:#ff4646" title="红色"></button>
+                  <button type="button" class="swatch-btn" data-color="#ff9f43" style="--c:#ff9f43" title="橙色"></button>
+                  <button type="button" class="swatch-btn" data-color="#ffd166" style="--c:#ffd166" title="黄色"></button>
+                  <button type="button" class="swatch-btn" data-color="#4ade80" style="--c:#4ade80" title="绿色"></button>
+                  <button type="button" class="swatch-btn" data-color="#38bdf8" style="--c:#38bdf8" title="青色"></button>
+                  <button type="button" class="swatch-btn" data-color="#4f7cff" style="--c:#4f7cff" title="蓝色"></button>
+                  <button type="button" class="swatch-btn" data-color="#a78bfa" style="--c:#a78bfa" title="紫色"></button>
+                  <button type="button" class="swatch-btn" data-color="#f472b6" style="--c:#f472b6" title="粉色"></button>
+                </div>
+                <div class="color-box">
+                  <label class="color-pick" title="自定义颜色">
+                    <span class="swatch" id="brushSwatch"></span>
+                    <input type="color" id="brushColor" value="#ff4646" title="画笔颜色">
+                  </label>
+                  <button type="button" class="color-more" id="colorMoreBtn" title="展开调色盘" aria-haspopup="dialog" aria-expanded="false" aria-controls="colorPalette">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="tool-label tool-label-row"><span>大小</span><span class="mono tool-val" id="brushVal">12 px</span></div>
+              <div class="size-row">
+                <button type="button" class="size-btn" id="brushMinus" title="减小笔刷">−</button>
+                <input class="tool-range" type="range" id="brushRange" min="1" max="200" value="12" title="笔刷大小">
+                <button type="button" class="size-btn" id="brushPlus" title="增大笔刷">+</button>
+              </div>
+            </div>
+            <button type="button" class="tool-item" data-tool="1" title="左键擦除为黑色">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6 2.2a1.4 1.4 0 0 1 2 0l2.2 2.2a1.4 1.4 0 0 1 0 2L7.6 12.6a1.4 1.4 0 0 1-2 0L3.4 10.4a1.4 1.4 0 0 1 0-2Z"/><path d="M6.2 5.8l4 4M7.6 12.6H13"/></svg>橡皮</button>
+            <button type="button" class="tool-item" data-tool="2" title="左键点击模型取色">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12.9 2.1a1.6 1.6 0 0 1 0 2.3l-1.3 1.3.8.8-1.2 1.2-.8-.8-5.1 5.1-2.2.9.9-2.2 5.1-5.1-.8-.8 1.2-1.2.8.8 1.3-1.3a1.6 1.6 0 0 1 2.3 0Z"/></svg>取色</button>
+            <button type="button" class="tool-item" data-tool="3" title="左键填充相邻同色区域">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 2.4 2.3 6.7a1.1 1.1 0 0 0 0 1.6l4 4a1.1 1.1 0 0 0 1.6 0l4.3-4.3Z"/><path d="M5.2 3.8 6.8 2.2M12.6 9.2s1.5 1.7 1.5 2.6a1.5 1.5 0 0 1-3 0c0-.9 1.5-2.6 1.5-2.6Z"/></svg>填充</button>
+            <button type="button" class="tool-item" data-tool="4" title="左键拖动移动模型位置">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v12M2 8h12M8 2 6.3 3.7M8 2l1.7 1.7M8 14l-1.7-1.7M8 14l1.7-1.7M2 8l1.7-1.7M2 8l1.7 1.7M14 8l-1.7-1.7M14 8l-1.7 1.7"/></svg>移动</button>
+            <button type="button" class="tool-item" data-tool="5" title="左键点击模型放置文字">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3.4h10M8 3.4v9.2M5.9 12.6h4.2"/></svg>文字</button>
+            <div class="tool-sub hidden" id="textSub">
+              <div class="tool-label tool-label-row"><span>字号</span><span class="mono tool-val" id="textSizeVal">48 px</span></div>
+              <div class="size-row">
+                <button type="button" class="size-btn" id="textSizeMinus" title="减小字号">−</button>
+                <input class="tool-range" type="range" id="textSizeRange" min="8" max="300" step="1" value="48" title="文字字号">
+                <button type="button" class="size-btn" id="textSizePlus" title="增大字号">+</button>
+              </div>
+            </div>
+          </div>
+          <div class="tool-sec">
+            <div class="tool-actions">
+              <button type="button" class="btn btn-sm" id="vpUndo" title="撤销 (Ctrl+Z)" disabled>撤销</button>
+              <button type="button" class="btn btn-sm" id="vpRedo" title="重做 (Ctrl+Y)" disabled>重做</button>
+              <button type="button" class="btn btn-sm" id="vpFit" title="视角复位（也可双击画面）">回到中心</button>
+            </div>
+          </div>
+          <div class="tool-sec hidden" id="animPanel">
+            <div class="panel-title">部位动画</div>
+            <div class="vp-anim" id="vpAnim" hidden></div>
+          </div>
+          <div class="tool-sec" id="imgPanel">
+            <div class="panel-title">图片<span class="count" id="imgCount"></span></div>
+            <div class="img-actions">
+              <button type="button" class="btn btn-sm" id="imgPickBtn" title="从文件夹选择图片导入">选择图片</button>
+              <button type="button" class="btn btn-sm btn-primary" id="imgApplyBtn" title="在船模上摆放选中的图片并贴上（也可双击图片）" disabled>贴上船只</button>
+            </div>
+            <div class="img-adjust hidden" id="imgAdjust">
+              <div class="tool-label-row"><span class="tool-label">大小</span><span class="mono tool-val" id="imgScaleVal">100%</span></div>
+              <input class="tool-range" type="range" id="imgScaleRange" min="10" max="400" step="1" value="100" title="图片大小">
+              <div class="tool-label-row"><span class="tool-label">旋转</span><span class="mono tool-val" id="imgSpinVal">0°</span></div>
+              <input class="tool-range" type="range" id="imgSpinRange" min="0" max="359" step="1" value="0" title="图片旋转">
+            </div>
+            <div class="seg img-tabs" id="imgStoreTabs">
+              <button type="button" class="on" data-store="imports">导入</button>
+              <button type="button" data-store="library">素材库</button>
+            </div>
+            <div class="img-attached hidden" id="imgAttached">
+              <div class="img-attached-title">本模型已贴图片<span class="count" id="imgAttachedCount"></span></div>
+              <div class="img-attached-list" id="imgAttachedList"></div>
+            </div>
+            <div class="img-grid" id="imgGrid"></div>
+          </div>
+          <div class="tool-sec hidden" id="equipPanel">
+            <div class="panel-title">锁定装备 / 挂载<span class="count" id="equipCount"></span></div>
+            <div class="equip-list" id="equipList"></div>
+          </div>
+        </div>
+        <div class="tool-foot" id="outputPanel">
+          <div class="panel-title">写入与还原</div>
+          <div class="vp-unit-name" id="vpUnitName">未选择单位</div>
+          <div class="out-actions">
+            <button type="button" class="btn" id="btnRestore" disabled>还原为原版</button>
+            <button type="button" class="btn btn-primary" id="btnWrite" disabled>写入游戏</button>
+          </div>
+        </div>
+        </section>
+      </aside>
+    </section>
+
+    <!-- ============ 01b 贴花 ============ -->
+    <section class="tabpane" id="pane-decal">
+      <aside class="side-col decal-side">
+        <div class="side-head">
+          <div class="panel-title">游戏贴花<span class="count" id="decalCount"></span></div>
+        </div>
+        <div class="searchbox sm unit-search" id="decalSearchBox">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5L14 14"/></svg>
+          <input type="text" id="decalSearch" placeholder="搜索贴花名" autocomplete="off" spellcheck="false">
+          <button type="button" class="search-clear hidden" id="decalSearchClear" title="清空搜索" aria-label="清空搜索"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>
+          <kbd>Ctrl+F</kbd>
+        </div>
+        <div class="unit-list" id="decalList"></div>
+      </aside>
+      <section class="content-col">
+        <div class="toolbar decal-bar">
+          <span class="decal-cur-name" id="decalCurName">未选择贴花</span>
+          <span class="badge badge-accent hidden" id="decalModBadge">已修改</span>
+          <span class="mono dim decal-cur-id" id="decalCurId"></span>
+          <span class="spacer"></span>
+          <button type="button" class="btn btn-sm" id="decalPick" disabled>选择图片…</button>
+          <button type="button" class="btn btn-sm btn-primary" id="decalWrite" disabled>写入游戏</button>
+          <button type="button" class="btn btn-sm btn-danger-ghost" id="decalRestore" disabled>还原为原版</button>
+        </div>
+        <div class="decal-stage">
+          <div class="decal-empty" id="decalEmpty">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M9 9h30v19.5L27.5 39H9V9Z"/><path d="M27.5 39V28.5H39"/><path d="M16 19h16M16 25h10"/></svg>
+            <span>从左侧选一个贴花</span>
+          </div>
+          <div class="decal-pair hidden" id="decalPair">
+            <figure class="decal-pane">
+              <figcaption><span>游戏内当前</span><span class="decal-pane-note" id="decalCurNote"></span></figcaption>
+              <div class="decal-check"><img id="decalCurImg" alt="" draggable="false"></div>
+            </figure>
+            <figure class="decal-pane">
+              <figcaption><span>替换预览</span><span class="decal-pane-note" id="decalNewNote"></span></figcaption>
+              <div class="decal-check"><canvas id="decalNewCv" width="512" height="512"></canvas><div class="decal-pane-empty" id="decalNewEmpty">选一张图片，或把图片拖到这里</div><button type="button" class="decal-zoom hidden" id="decalZoom" title="点击复位大小（也可双击图片）">100%</button></div>
+            </figure>
+          </div>
+        </div>
+        <div class="decal-foot hidden" id="decalFoot">512 × 512 · DXT5 · 10 级 mip · 保留图片原有颜色与透明，图片外留透明 · 滚轮缩放 / 拖动移位 / 双击复位</div>
+      </section>
+    </section>
+
+    <!-- ============ 01c 头像 ============ -->
+    <section class="tabpane" id="pane-avatar">
+      <aside class="side-col avatar-side">
+        <div class="side-head">
+          <div class="panel-title">游戏头像<span class="count" id="avatarCount"></span></div>
+        </div>
+        <div class="searchbox sm unit-search" id="avatarSearchBox">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5L14 14"/></svg>
+          <input type="text" id="avatarSearch" placeholder="搜索头像名" autocomplete="off" spellcheck="false">
+          <button type="button" class="search-clear hidden" id="avatarSearchClear" title="清空搜索" aria-label="清空搜索"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg></button>
+          <kbd>Ctrl+F</kbd>
+        </div>
+        <div class="unit-list" id="avatarList"></div>
+      </aside>
+      <section class="content-col">
+        <div class="toolbar decal-bar">
+          <span class="decal-cur-name" id="avatarCurName">未选择头像</span>
+          <span class="badge badge-accent hidden" id="avatarModBadge">已修改</span>
+          <span class="mono dim decal-cur-id" id="avatarCurId"></span>
+          <span class="spacer"></span>
+          <button type="button" class="btn btn-sm" id="avatarPick" disabled>选择图片…</button>
+          <button type="button" class="btn btn-sm btn-primary" id="avatarWrite" disabled>写入游戏</button>
+          <button type="button" class="btn btn-sm btn-danger-ghost" id="avatarRestore" disabled>还原为原版</button>
+        </div>
+        <div class="decal-stage">
+          <div class="decal-empty" id="avatarEmpty">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="24" cy="17" r="8"/><path d="M8 41c0-8.2 7.2-13 16-13s16 4.8 16 13"/></svg>
+            <span>从左侧选一个头像</span>
+          </div>
+          <div class="decal-pair hidden" id="avatarPair">
+            <figure class="decal-pane">
+              <figcaption><span>游戏内当前</span><span class="decal-pane-note" id="avatarCurNote"></span></figcaption>
+              <div class="decal-check">
+                <img id="avatarCurW" alt="" draggable="false">
+                <span class="avatar-icon-slot" title="头像列表小图标"><img id="avatarCurI" alt="" draggable="false"></span>
+              </div>
+            </figure>
+            <figure class="decal-pane">
+              <figcaption><span>替换预览</span><span class="decal-pane-note" id="avatarNewNote"></span></figcaption>
+              <div class="decal-check">
+                <canvas id="avatarNewCv" width="512" height="512"></canvas>
+                <span class="avatar-icon-slot" title="列表小图标预览：沿用原图标的圆角与透明"><canvas id="avatarNewI" width="136" height="136"></canvas></span>
+                <div class="decal-pane-empty" id="avatarNewEmpty">选一张图片，或把图片拖到这里</div>
+                <button type="button" class="decal-zoom hidden" id="avatarZoom" title="点击复位大小（也可双击图片）">100%</button>
+              </div>
+            </figure>
+          </div>
+        </div>
+        <div class="decal-foot hidden" id="avatarFoot">大头像 512 × 512（大厅 / 资料）+ 列表小图标（沿用原图标圆角与透明）· 滚轮缩放 / 拖动移位 / 双击复位 · 方框内为最终画面，框外裁掉</div>
+      </section>
+    </section>
+
+    <!-- ============ 02 语音包 ============ -->
+    <section class="tabpane" id="pane-voice">
+      <aside class="side-col">
+        <section class="panel">
+          <div class="panel-title">语音包<span class="hint" id="voicePackHint">未加载</span></div>
+          <div class="field"><label>语言</label><select class="select" id="voiceLang"></select></div>
+          <button type="button" class="btn btn-primary-ghost" id="voiceLoad">载入语音包</button>
+          <div class="kv" id="voiceKv"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-title">生成与安装</div>
+          <button type="button" class="btn btn-primary" id="voiceGen" disabled>① 生成 Mod 包</button>
+          <div class="btn-row">
+            <button type="button" class="btn" id="voiceInstall" disabled>② 安装到游戏</button>
+            <button type="button" class="btn btn-danger-ghost" id="voiceRestore">还原备份</button>
+          </div>
+          <div class="opnote">安装前会自动备份游戏原文件；想还原点「还原备份」。</div>
+        </section>
+        <section class="panel">
+          <div class="panel-title">语音包文件</div>
+          <div class="btn-row">
+            <button type="button" class="btn" id="voicePackExport">导出语音包…</button>
+            <button type="button" class="btn" id="voicePackImport">导入语音包…</button>
+          </div>
+          <div class="opnote">导出把列表选中的条目打包（换过的用你的素材，没换过的取游戏原声）；一条都没选时导出全部替换。</div>
+        </section>
+      </aside>
+      <section class="content-col">
+        <div class="toolbar">
+          <button type="button" class="btn btn-sm" id="vPickRep">指定替换音频…</button>
+          <button type="button" class="btn btn-sm" id="vBatch">按文件夹批量匹配…</button>
+          <button type="button" class="btn btn-sm" id="vEdit">编辑此语音…</button>
+          <button type="button" class="btn btn-sm" id="vAlign">对齐响度（选中）</button>
+          <button type="button" class="btn btn-sm" id="vPlay">试听选中</button>
+          <span class="vsep"></span>
+          <button type="button" class="btn btn-sm" id="vExport">导出选中为 WAV…</button>
+          <button type="button" class="btn btn-sm" id="vClearSel">还原为游戏原声</button>
+          <button type="button" class="btn btn-sm" id="vClearAll">全部还原</button>
+          <span class="vsep"></span>
+          <button type="button" class="btn btn-sm" id="vSelAll">全选</button>
+          <button type="button" class="btn btn-sm" id="vStop">停播放</button>
+          <span class="spacer"></span>
+          <div class="searchbox sm">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5L14 14"/></svg>
+            <input type="text" id="vSearch" placeholder="搜索语音名 / 替换文件" autocomplete="off" spellcheck="false">
+            <kbd>Ctrl+F</kbd>
+          </div>
+          <label class="checkline"><input type="checkbox" id="vOnly">只看已替换</label>
+        </div>
+        <div class="table-meta">
+          <span id="vMeta">尚未加载语音包</span>
+          <span class="spacer"></span>
+          <span class="dim" id="vSelInfo"></span>
+        </div>
+        <div class="table-wrap">
+          <table class="tbl" id="vTable">
+            <colgroup>
+              <col style="width:34px"><col style="width:52px"><col><col style="width:72px">
+              <col style="width:56px"><col style="width:84px"><col style="width:68px"><col style="width:240px">
+            </colgroup>
+            <thead>
+              <tr>
+                <th class="col-chk"><input type="checkbox" id="vChkAll" title="全选 / 取消全选当前列表"></th>
+                <th class="col-idx sortable" data-key="idx">#<span class="arrow"></span></th>
+                <th class="col-name sortable" data-key="name">语音名称<span class="arrow"></span></th>
+                <th class="col-dur c sortable" data-key="dur">时长<span class="arrow"></span></th>
+                <th class="col-ch c sortable" data-key="ch">声道<span class="arrow"></span></th>
+                <th class="col-freq c sortable" data-key="freq">采样率<span class="arrow"></span></th>
+                <th class="col-codec c sortable" data-key="codec">编码<span class="arrow"></span></th>
+                <th class="col-rep sortable" data-key="rep">替换文件<span class="arrow"></span></th>
+              </tr>
+            </thead>
+            <tbody id="vBody"></tbody>
+          </table>
+          <div class="empty" id="vEmpty" hidden></div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============ 03 音效 / 特效 ============ -->
+    <section class="tabpane" id="pane-sfx">
+      <aside class="side-col">
+        <section class="panel">
+          <div class="panel-title">音效库<span class="hint" id="sfxHint">未扫描</span></div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-sm" id="sfxScan">扫描 / 刷新</button>
+            <button type="button" class="btn btn-sm" id="sfxForce">强制重扫</button>
+          </div>
+          <div class="kv" id="sfxKv"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-title">类别</div>
+          <div class="catlist" id="sfxCats"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-title">筛选</div>
+          <div class="field">
+            <label>来源</label>
+            <select class="select" id="sfxSrc">
+              <option value="all">全部来源</option>
+              <option value="aa">Addressables 包</option>
+              <option value="bi">内置资源</option>
+            </select>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-title">生成与安装</div>
+          <button type="button" class="btn btn-primary" id="sfxGen" disabled>① 生成 Mod 包</button>
+          <div class="btn-row">
+            <button type="button" class="btn" id="sfxInstall" disabled>② 安装到游戏</button>
+            <button type="button" class="btn btn-danger-ghost" id="sfxRestore">还原备份</button>
+          </div>
+          <div class="opnote">安装前会自动备份；生成产物与清单在输出目录的 MW_SFX_MOD 下。</div>
+        </section>
+        <section class="panel">
+          <div class="panel-title">音效包文件</div>
+          <div class="btn-row">
+            <button type="button" class="btn" id="sfxPackExport">导出音效包…</button>
+            <button type="button" class="btn" id="sfxPackImport">导入音效包…</button>
+          </div>
+          <div class="opnote">选中什么就打包什么（换过的用素材、没换过的取游戏原声）；没选时导出全部替换。</div>
+        </section>
+      </aside>
+      <section class="content-col">
+        <div class="toolbar">
+          <button type="button" class="btn btn-sm" id="sPickRep">指定替换音频…</button>
+          <button type="button" class="btn btn-sm" id="sBatch">按文件夹批量匹配…</button>
+          <button type="button" class="btn btn-sm" id="sAutoMatch">智能匹配素材…</button>
+          <button type="button" class="btn btn-sm" id="sEdit">编辑此音效…</button>
+          <button type="button" class="btn btn-sm" id="sAlign">对齐响度（选中）</button>
+          <button type="button" class="btn btn-sm" id="sPlay">试听选中</button>
+          <span class="vsep"></span>
+          <button type="button" class="btn btn-sm" id="sExport">导出选中为 WAV…</button>
+          <button type="button" class="btn btn-sm" id="sExportFiltered">导出筛选结果…</button>
+          <button type="button" class="btn btn-sm" id="sClearSel">还原为游戏原声</button>
+          <button type="button" class="btn btn-sm" id="sClearAll">全部还原</button>
+          <span class="vsep"></span>
+          <button type="button" class="btn btn-sm" id="sSelAll">全选</button>
+          <button type="button" class="btn btn-sm" id="sStop">停播放</button>
+          <span class="spacer"></span>
+          <div class="searchbox sm">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5L14 14"/></svg>
+            <input type="text" id="sSearch" placeholder="搜索音频名 / 所属包 / 替换文件" autocomplete="off" spellcheck="false">
+            <kbd>Ctrl+F</kbd>
+          </div>
+          <label class="checkline"><input type="checkbox" id="sOnly">只看已替换</label>
+        </div>
+        <div class="table-meta">
+          <span id="sMeta">尚未扫描音效库</span>
+          <span class="spacer"></span>
+          <span class="dim" id="sSelInfo"></span>
+        </div>
+        <div class="table-wrap">
+          <table class="tbl" id="sTable">
+            <colgroup>
+              <col style="width:34px"><col style="width:52px"><col><col style="width:68px">
+              <col style="width:48px"><col style="width:82px"><col style="width:64px"><col style="width:88px">
+              <col style="width:96px"><col style="width:150px"><col style="width:190px">
+            </colgroup>
+            <thead>
+              <tr>
+                <th class="col-chk"><input type="checkbox" id="sChkAll" title="全选 / 取消全选当前列表"></th>
+                <th class="col-idx sortable" data-key="idx">#<span class="arrow"></span></th>
+                <th class="col-name sortable" data-key="name">音频名称<span class="arrow"></span></th>
+                <th class="col-dur c sortable" data-key="dur">时长<span class="arrow"></span></th>
+                <th class="col-ch c sortable" data-key="ch">声道<span class="arrow"></span></th>
+                <th class="col-freq c sortable" data-key="freq">采样率<span class="arrow"></span></th>
+                <th class="col-codec c sortable" data-key="codec">编码<span class="arrow"></span></th>
+                <th class="col-cat c sortable" data-key="cat">类别<span class="arrow"></span></th>
+                <th class="col-type c sortable" data-key="type">打包方式<span class="arrow"></span></th>
+                <th class="col-meta sortable" data-key="short">所属包<span class="arrow"></span></th>
+                <th class="col-rep sortable" data-key="rep">替换文件<span class="arrow"></span></th>
+              </tr>
+            </thead>
+            <tbody id="sBody"></tbody>
+          </table>
+          <div class="empty" id="sEmpty" hidden></div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============ 04 音频编辑 ============ -->
+    <section class="tabpane" id="pane-edit">
+      <div class="editor-col">
+        <div class="ed-bar">
+          <div class="ed-line">
+            <span class="ed-tag">当前音频</span>
+            <span class="ed-src" id="edSrc" title="（未载入）">（未载入）</span>
+            <button type="button" class="btn btn-sm" id="edSaveAs">另存 WAV…</button>
+            <button type="button" class="btn btn-sm" id="edLoadRep" title="载入目标槽位当前的替换音频">载入替换音频</button>
+            <button type="button" class="btn btn-sm" id="edLoadOrig" title="载入目标槽位的游戏原声">载入游戏原音</button>
+            <button type="button" class="btn btn-sm" id="edOpenWav">打开 WAV…</button>
+          </div>
+          <div class="ed-line">
+            <span class="ed-tag">目标槽位</span>
+            <span class="ed-tgt none" id="edTgt" title="">（未指定 —— 到「语音包」或「音效 / 特效」页签选中一条，点「编辑此语音…」/「编辑此音效…」）</span>
+            <button type="button" class="btn btn-sm" id="edClearTgt">清除目标</button>
+            <button type="button" class="btn btn-sm" id="edMatchTgt" title="把当前音频转成目标槽位的采样率与声道">匹配目标格式</button>
+            <button type="button" class="btn btn-sm btn-primary-ghost" id="edAssign" title="把当前音频写为这个槽位的替换素材">→ 指定到目标槽位</button>
+          </div>
+        </div>
+        <div class="wavewrap">
+          <canvas id="wave"></canvas>
+          <div class="wave-readout" id="waveReadout">—</div>
+          <div class="wave-empty" id="waveEmpty">
+            <div style="text-align:center">
+              <b>没有载入音频</b><br>
+              <span class="dim">把 WAV 文件直接拖到这个窗口，或点「打开 WAV…」，<br>或在「语音包」/「音效 / 特效」页签选中一条后点「编辑此语音…」/「编辑此音效…」</span>
+            </div>
+          </div>
+        </div>
+        <div class="ed-playrow">
+          <button type="button" class="btn btn-sm" id="edPlayAll">播放全部</button>
+          <button type="button" class="btn btn-sm" id="edPlaySel">播放选区</button>
+          <button type="button" class="btn btn-sm" id="edStop">停止</button>
+          <span class="vsep"></span>
+          <button type="button" class="btn btn-sm" id="edUndo">撤销</button>
+          <button type="button" class="btn btn-sm" id="edRedo">重做</button>
+          <span class="ed-stat" id="edStat">撤销 0 / 重做 0</span>
+          <span class="spacer"></span>
+          <div class="ed-zoom">
+            <span class="dim">视图</span>
+            <button type="button" class="btn btn-xs" id="edZoomAll">全览</button>
+            <button type="button" class="btn btn-xs" id="edZoomIn">放大</button>
+            <button type="button" class="btn btn-xs" id="edZoomOut">缩小</button>
+            <button type="button" class="btn btn-xs" id="edZoomSel">放大到选区</button>
+            <button type="button" class="btn btn-xs" id="edSelAll">全选</button>
+            <button type="button" class="btn btn-xs" id="edSelClear">清除选区</button>
+          </div>
+        </div>
+        <div class="ed-ops">
+          <div class="opgrp">
+            <div class="panel-title">选区</div>
+            <div class="oprow">
+              <button type="button" class="btn btn-sm" data-op="trim_sel">裁剪到选区</button>
+              <button type="button" class="btn btn-sm" data-op="del_sel">删除选区</button>
+              <button type="button" class="btn btn-sm" data-op="silence_sel">置静音</button>
+            </div>
+            <div class="opnote">在波形上按住左键拖拽选区间；滚轮缩放；双击清除选区。</div>
+          </div>
+          <div class="opgrp">
+            <div class="panel-title">淡化 / 边界</div>
+            <div class="oprow">
+              <span>时长</span>
+              <input class="input input-sm" id="opFade" value="10" inputmode="decimal">
+              <span>ms</span>
+              <button type="button" class="btn btn-sm" data-op="fade_in">淡入</button>
+              <button type="button" class="btn btn-sm" data-op="fade_out">淡出</button>
+            </div>
+            <div class="oprow">
+              <input class="input input-sm" id="opDeclk" value="3" inputmode="decimal">
+              <span>ms</span>
+              <button type="button" class="btn btn-sm" data-op="declick">两端去咔哒</button>
+            </div>
+          </div>
+          <div class="opgrp">
+            <div class="panel-title">音量 / 电平</div>
+            <div class="oprow">
+              <span>峰值</span>
+              <input class="input input-sm" id="opNorm" value="-1" inputmode="decimal">
+              <span>dB</span>
+              <button type="button" class="btn btn-sm" data-op="norm">归一化</button>
+            </div>
+            <div class="oprow">
+              <input class="input input-sm" id="opGain" value="+3" inputmode="decimal">
+              <span>dB</span>
+              <button type="button" class="btn btn-sm" data-op="gain">增益</button>
+              <button type="button" class="btn btn-sm" data-op="rmdc">去直流</button>
+            </div>
+            <div class="oprow">
+              <button type="button" class="btn btn-sm btn-primary-ghost" data-op="align_loudness">对齐原音效响度</button>
+              <span class="opnote">按有效值，不是峰值</span>
+            </div>
+          </div>
+          <div class="opgrp">
+            <div class="panel-title">清洁 / 其他</div>
+            <div class="oprow">
+              <span>阈值</span>
+              <input class="input input-sm" id="opTsil" value="-50" inputmode="decimal">
+              <span>dB</span>
+              <button type="button" class="btn btn-sm" data-op="tsil">掐首尾静音</button>
+            </div>
+            <div class="oprow">
+              <button type="button" class="btn btn-sm" data-op="reverse">反转</button>
+              <span class="opnote">把波形左右倒过来</span>
+            </div>
+          </div>
+          <div class="opgrp">
+            <div class="panel-title">变速 / 变调</div>
+            <div class="oprow">
+              <span>倍率</span>
+              <input class="input input-sm" id="opSpeed" value="1.0" inputmode="decimal">
+              <button type="button" class="btn btn-sm" data-op="speed">变速(音高随)</button>
+            </div>
+            <div class="oprow">
+              <span>半音</span>
+              <input class="input input-sm" id="opPitch" value="0" inputmode="decimal">
+              <button type="button" class="btn btn-sm" data-op="pitch">变调(时长不变)</button>
+            </div>
+            <div class="oprow">
+              <span>倍率</span>
+              <input class="input input-sm" id="opStretch" value="1.0" inputmode="decimal">
+              <button type="button" class="btn btn-sm" data-op="stretch">伸缩(音高不变)</button>
+            </div>
+          </div>
+          <div class="opgrp">
+            <div class="panel-title">合并素材</div>
+            <div class="oprow">
+              <button type="button" class="btn btn-sm" id="opSplice">分轨拼接…</button>
+              <button type="button" class="btn btn-sm" id="opMix">混音叠加…</button>
+            </div>
+            <div class="oprow">
+              <span>打开间隔</span>
+              <input class="input input-sm" id="opGap" value="0" inputmode="decimal">
+              <span>ms</span>
+              <span class="opnote">多选打开时用</span>
+            </div>
+            <div class="opnote">分轨拼接：多轨时间轴摆放素材；混音叠加：所选素材同时发声。</div>
+          </div>
+          <div class="opgrp">
+            <div class="panel-title">无缝循环</div>
+            <div class="oprow">
+              <span>交叉</span>
+              <input class="input input-sm" id="opLoop" value="30" inputmode="decimal">
+              <span>ms</span>
+              <button type="button" class="btn btn-sm" data-op="loop">做成无缝循环</button>
+            </div>
+            <div class="opnote">把尾部与头部交叉淡化，循环播放不再「啪」响。</div>
+          </div>
+          <div class="opgrp">
+            <div class="panel-title">输出格式</div>
+            <div class="oprow">
+              <span>采样率</span>
+              <select class="select" id="opSr">
+                <option value="原始">原始</option>
+                <option value="22050">22050</option>
+                <option value="32000">32000</option>
+                <option value="44100">44100</option>
+                <option value="48000">48000</option>
+              </select>
+            </div>
+            <div class="oprow">
+              <span>声道</span>
+              <select class="select" id="opCh">
+                <option value="原始">原始</option>
+                <option value="单声道">单声道</option>
+                <option value="立体声">立体声</option>
+              </select>
+              <button type="button" class="btn btn-sm" id="opFormat">应用</button>
+            </div>
+            <div class="opnote">「匹配目标格式」在目标槽位行，一次转成目标槽位的采样率与声道。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 05 日志 ============ -->
+    <section class="tabpane" id="pane-log">
+      <div class="logpage">
+        <div class="log-card">
+          <div class="log-head">
+            <div class="panel-title">运行日志<span class="count" id="logCount">0 行</span></div>
+            <span class="spacer"></span>
+            <span class="log-hint">记录贴图载入、索引、写入与脚本错误，最多保留最近 2000 行</span>
+            <button type="button" class="btn btn-sm" id="logClear">清空日志</button>
+          </div>
+          <div class="log-body" id="logBody"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 06 设置 ============ -->
+    <section class="tabpane" id="pane-settings">
+      <div class="settings-col">
+        <section class="set-card">
+          <div class="set-title">外观</div>
+          <div class="set-desc">与数据站 PC 客户端同一套主题与配色（深色 / 浅色，7 套强调色）。切换即时生效，只保存在本机。</div>
+          <div class="set-row">
+            <span class="set-label">主题</span>
+            <div class="seg seg-solid" id="setThemeSeg">
+              <button type="button" data-theme-val="dark" class="on">深色</button>
+              <button type="button" data-theme-val="light">浅色</button>
+            </div>
+          </div>
+          <div class="set-row">
+            <span class="set-label">强调色</span>
+            <div class="accent-dots" id="setAccents"></div>
+            <span class="accent-name" id="setAccentName"></span>
+          </div>
+        </section>
+        <section class="set-card">
+          <div class="set-title">游戏目录</div>
+          <div class="set-desc">指向 Modern Warships 游戏根目录（含 Modern Warships.exe 与 ModernWarships_Data）。贴图写入、语音 / 音效安装、索引扫描都以这个目录为准；修改后需要重新安装 Mod。</div>
+          <div class="set-row">
+            <input class="input" id="setGamePath" placeholder="例如 D:\ModernWarships" autocomplete="off" spellcheck="false">
+            <button type="button" class="btn" id="setGameBrowse">选择文件夹…</button>
+            <button type="button" class="btn btn-primary" id="setGameApply">应用</button>
+          </div>
+          <div class="kv" id="setGameKv"></div>
+          <div class="panel-title" style="margin-top:6px">自动检测到的目录</div>
+          <div class="detect-list" id="setDetectList"></div>
+        </section>
+        <section class="set-card">
+          <div class="set-title">输出目录</div>
+          <div class="set-desc">生成的 Mod 包与编辑中间产物默认放在这里；留空或目录不存在时回落到程序所在目录。</div>
+          <div class="set-row">
+            <input class="input" id="setOutPath" placeholder="留空 = 程序所在目录" autocomplete="off" spellcheck="false">
+            <button type="button" class="btn" id="setOutBrowse">选择文件夹…</button>
+            <button type="button" class="btn btn-primary" id="setOutApply">应用</button>
+          </div>
+          <div class="kv" id="setOutKv"></div>
+        </section>
+        <section class="set-card">
+          <div class="set-title">贴图索引</div>
+          <div class="set-desc">「贴图 · 三维」页的单位列表来自贴图索引。游戏更新或换过游戏目录后，索引会显示为过期，在这里重建。</div>
+          <div class="kv" id="setIdxKv"></div>
+          <div class="set-row">
+            <button type="button" class="btn btn-primary-ghost" id="setIdxRebuild">重建贴图索引</button>
+          </div>
+        </section>
+        <section class="set-card">
+          <div class="set-title">关于</div>
+          <dl class="about-grid" id="setAbout"></dl>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div class="statusbar">
+    <div class="status-left">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">就绪</span>
+    </div>
+    <div class="status-right">
+      <div class="progress" id="progress"><div class="progress-bar" id="progressBar"></div></div>
+      <span id="progressText"></span>
+    </div>
+  </div>
+</div>
+
+<div class="toast-host" id="toastHost"></div>
+
+<div class="drop-veil hidden" id="dropVeil">
+  <div class="drop-card">松开以导入<small>图片会导入「贴图」页并贴上当前船只 · WAV 请拖到「音频编辑」页</small></div>
+</div>
+<div class="ctx-menu hidden" id="imgCtxMenu" role="menu"></div>
+
+<div class="color-palette hidden" id="colorPalette" role="dialog" aria-label="调色盘">
+  <div class="cp-sv" id="cpSv">
+    <div class="cp-sv-base" id="cpSvBase"></div>
+    <div class="cp-sv-white"></div>
+    <div class="cp-sv-black"></div>
+    <span class="cp-sv-handle" id="cpSvHandle"></span>
+  </div>
+  <div class="cp-hue" id="cpHue">
+    <span class="cp-hue-handle" id="cpHueHandle"></span>
+  </div>
+  <div class="cp-foot">
+    <span class="cp-preview" id="cpPreview"></span>
+    <input type="text" class="input cp-hex" id="cpHex" value="#FF4646" maxlength="7" autocomplete="off" spellcheck="false" aria-label="十六进制颜色">
+  </div>
+</div>
+
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+[package]
+name = "rainy-spike"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+rainy-core = { path = "../rainy-core" }
+serde_json = "1"
+unity-rs-core = "0.7.1"
+image = { version = "0.25", default-features = false }

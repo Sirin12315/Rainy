@@ -1,0 +1,11 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/rainy-core",
+    "crates/rainy-spike",
+    "crates/rainy-app",
+]
+
+[profile.release]
+opt-level = 2
+debug = false

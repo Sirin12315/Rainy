@@ -1,0 +1,227 @@
+/* Rainy — 设计令牌
+   与数据站 PC 客户端（MWGuidePC）同一套配色与控件语言：
+   深色底 #0B0C10、三级灰卡片 1D → 26 → 30 → 3A、白 4%/19% 线、
+   默认强调色「薄荷绿」#6BD9BE（浅色主题 #0A7D3E），可由 theme.js 按
+   AccentManager 规则覆盖；浅色主题由 <html data-theme="light"> 切换。
+
+   🔴 所有颜色只能从这里取：组件样式与 canvas 绘制都读变量，
+      这样主题/强调色切换才是整站一起变。 */
+:root {
+  color-scheme: dark;
+
+  /* 表面（Col.Window / Card / Card2 / Press / Chip / Sunken） */
+  --bg: #0b0c10;
+  --titlebar: #08090c;
+  --rail: #1d1d1d;
+  --panel: #1d1d1d;
+  --panel-2: #262626;
+  --hover: #262626;
+  --raise: #303030;
+  --press: #303030;
+  --raise-2: #3a3a3a;
+  --sunken: #141414;
+  --chip: #3a3a3a;
+
+  /* 线（BorderSoft #262626 / Border #474747） */
+  --line: #262626;
+  --line-strong: #474747;
+  --line-soft: #202021;
+
+  /* 文字（Text #EDEDED / TextSec #B0B0B0 / TextDim #A3A3A3） */
+  --text: #ededed;
+  --text-dim: #b0b0b0;
+  --muted: #a3a3a3;
+  --faint: #7c7f86;
+
+  /* 强调色：默认薄荷绿（dark #6BD9BE），派生值由 AccentManager 同款规则现算 */
+  --accent: #6bd9be;
+  --accent-hi: #97e4d2;
+  --accent-dim: #6bd9be;
+  --accent-ink: #0e1620;
+  --accent-soft: #263430;
+  --accent-line: #3c685d;
+
+  /* 语义（Col.Ok / Warn / Danger / Info） */
+  --ok: #6bd9be;
+  --ok-soft: rgba(107, 217, 190, 0.14);
+  --err: #e88e92;
+  --err-soft: rgba(232, 142, 146, 0.14);
+  --err-fill: #8e3b42;
+  --warn: #e3b675;
+  --warn-soft: rgba(227, 182, 117, 0.14);
+  --info: #8fb4e0;
+  --info-soft: rgba(143, 180, 224, 0.14);
+
+  /* 行情（国内习惯：红涨绿跌）与品质（两套主题同值） */
+  --rise: #e9908f;
+  --fall: #6fc4a2;
+  --flat: #a3a3a3;
+  --r0: #8b93a3;
+  --r1: #3ba55d;
+  --r2: #5b9bf8;
+  --r3: #f0932b;
+  --r4: #b26bff;
+
+  /* 浮层 / 滚动条 */
+  --scrim: rgba(11, 12, 16, 0.65);
+  --sb-thumb: #3a3a3a;
+  --sb-thumb-hover: #5a5a5a;
+
+  /* 三维视口底（中性冷灰阶，替代原来的琥珀/雨丝氛围） */
+  --vp-1: #1c1e24;
+  --vp-2: #131419;
+  --vp-3: #0b0c10;
+  --wave-1: #121317;
+  --wave-2: #0c0d11;
+
+  /* canvas 绘制用色（HTML canvas 不认 CSS 变量，由 JS 读取） */
+  --c-grid: rgba(237, 237, 237, 0.06);
+  --c-grid-strong: rgba(237, 237, 237, 0.14);
+  --c-axis: rgba(237, 237, 237, 0.16);
+  --c-dim: rgba(163, 163, 163, 0.55);
+  --c-text: rgba(237, 237, 237, 0.82);
+  --c-mask: rgba(11, 12, 16, 0.58);
+  --c-ruler: #17181c;
+  --c-track-a: rgba(255, 255, 255, 0.018);
+  --c-track-b: rgba(255, 255, 255, 0.04);
+  --c-clip: rgba(143, 180, 224, 0.2);
+  --c-clip-line: rgba(143, 180, 224, 0.78);
+  --c-accent: rgba(107, 217, 190, 0.84);
+  --c-accent-soft: rgba(107, 217, 190, 0.1);
+  --c-accent-line: rgba(107, 217, 190, 0.62);
+  --c-sel-text: #0e1620;
+
+  /* 字体（PC 客户端 Font.Ui / Font.Num） */
+  --font-ui: "Microsoft YaHei UI", "Segoe UI", Arial, sans-serif;
+  --font-display: "Microsoft YaHei UI", "Segoe UI", Arial, sans-serif;
+  --font-num: "Segoe UI", "Microsoft YaHei UI", Arial, sans-serif;
+  --font-mono: "Segoe UI", "Microsoft YaHei UI", Arial, sans-serif;
+
+  --t-2xs: 10.5px;
+  --t-xs: 11px;
+  --t-sm: 12.5px;
+  --t-md: 13.5px;
+  --t-lg: 15px;
+  --t-xl: 20px;
+  --t-2xl: 26px;
+
+  /* 间距与圆角（Controls.xaml：Tag/SegItem 7，按钮/输入框/NavRow 10，Panel 14，CatCard/Dialog 16） */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --r-sm: 7px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 16px;
+  --r-pill: 999px;
+
+  /* 阴影（PC 客户端很克制，只给浮层用） */
+  --shadow-1: 0 2px 8px rgba(0, 0, 0, 0.32);
+  --shadow-2: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-3: 0 24px 72px rgba(0, 0, 0, 0.62);
+
+  /* 动效 */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 150ms;
+  --dur: 240ms;
+  --dur-slow: 600ms;
+
+  /* 应用标识：中性石板底 + 白 / 灰 / 黑三道斜雨线（两套主题共用，不随强调色变） */
+  --brand-1: #566175;
+  --brand-2: #2b323e;
+  --brand-3: #1a1f28;
+  --brand-line-1: #f5f6f8;
+  --brand-line-2: #98a1af;
+  --brand-line-3: #07090d;
+
+  /* 框架尺寸 */
+  --titlebar-h: 42px;
+  --nav-h: 46px;
+  --status-h: 28px;
+
+  /* 下拉箭头（描边色跟随主题） */
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23A3A3A3' stroke-width='1.5'/%3E%3C/svg%3E");
+}
+
+/* ============ 浅色主题（Light.xaml 同名色） ============ */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #f4f6fa;
+  --titlebar: #f4f6fa;
+  --rail: #ffffff;
+  --panel: #ffffff;
+  --panel-2: #f1f3f8;
+  --hover: #f1f3f8;
+  --raise: #e9edf4;
+  --press: #e9edf4;
+  --raise-2: #f1f3f8;
+  --sunken: #f1f3f8;
+  --chip: #f1f3f8;
+
+  --line: #e6e9ef;
+  --line-strong: #d5dae3;
+  --line-soft: #eff2f7;
+
+  --text: #141821;
+  --text-dim: #6b7688;
+  --muted: #8e97a5;
+  --faint: #a9b1be;
+
+  /* 浅色强调色用深一档（默认薄荷绿 #0A7D3E），派生值由 theme.js 覆盖 */
+  --accent: #0a7d3e;
+  --accent-hi: #78b794;
+  --accent-dim: #0a7d3e;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6f2ec;
+  --accent-line: #b5d8c5;
+
+  --ok: #0a7d3e;
+  --ok-soft: #e6f2ec;
+  --err: #b42318;
+  --err-soft: #fbeae8;
+  --err-fill: #b42318;
+  --warn: #b45309;
+  --warn-soft: #fbf1e4;
+  --info: #2563eb;
+  --info-soft: #e8f0fd;
+
+  --rise: #d92d20;
+  --fall: #0a7d3e;
+  --flat: #98a1af;
+
+  --scrim: rgba(16, 24, 40, 0.4);
+  --sb-thumb: #d5dae3;
+  --sb-thumb-hover: #b8c0cc;
+
+  --vp-1: #f7f9fc;
+  --vp-2: #edf0f6;
+  --vp-3: #e2e7ef;
+  --wave-1: #ffffff;
+  --wave-2: #f1f3f8;
+
+  --c-grid: rgba(20, 24, 33, 0.07);
+  --c-grid-strong: rgba(20, 24, 33, 0.14);
+  --c-axis: rgba(20, 24, 33, 0.18);
+  --c-dim: rgba(107, 118, 136, 0.72);
+  --c-text: rgba(20, 24, 33, 0.85);
+  --c-mask: rgba(244, 246, 250, 0.66);
+  --c-ruler: #eef1f6;
+  --c-track-a: rgba(20, 24, 33, 0.02);
+  --c-track-b: rgba(20, 24, 33, 0.04);
+  --c-clip: rgba(37, 99, 235, 0.14);
+  --c-clip-line: rgba(37, 99, 235, 0.65);
+  --c-accent: rgba(10, 125, 62, 0.86);
+  --c-accent-soft: rgba(10, 125, 62, 0.1);
+  --c-accent-line: rgba(10, 125, 62, 0.6);
+  --c-sel-text: #ffffff;
+
+  --shadow-1: 0 2px 8px rgba(16, 24, 40, 0.08);
+  --shadow-2: 0 12px 32px rgba(16, 24, 40, 0.14);
+  --shadow-3: 0 24px 72px rgba(16, 24, 40, 0.22);
+
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2398A1AF' stroke-width='1.5'/%3E%3C/svg%3E");
+}
