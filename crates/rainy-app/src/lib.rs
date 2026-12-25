@@ -243,7 +243,27 @@ fn base_dir() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("."))
 }
 
-/// PhotoCraft 运行时资源目录：优先 exe 同级的 photocraft/，否则退回数据目录下的 photocraft/。
+/// 内嵌的 PhotoCraft Web 资源（仓库 crates/rainy-app/photocraft/）：外部 photocraft/ 目录没有对应文件时兜底，
+/// 让单独下载的 exe 也能直接用图片编辑。目录里的文件有增删时要同步这张表。
+const PHOTOCRAFT_EMBED: &[(&str, &[u8])] = &[
+    ("index.html", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/photocraft/index.html"))),
+    ("rainy-i18n.js", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/photocraft/rainy-i18n.js"))),
+    ("photocraft-web-boot-a84ceaca6ab37a7e.js", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/photocraft/photocraft-web-boot-a84ceaca6ab37a7e.js"))),
+    ("photocraft-web-boot-a84ceaca6ab37a7e_bg.wasm", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/photocraft/photocraft-web-boot-a84ceaca6ab37a7e_bg.wasm"))),
+    ("snippets/eframe-d31a8450ea12dfc1/inline0.js", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/photocraft/snippets/eframe-d31a8450ea12dfc1/inline0.js"))),
+    ("app/parts.txt", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/photocraft/app/parts.txt"))),
+    ("app/photocraft-web.js", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/photocraft/app/photocraft-web.js"))),
+    ("app/photocraft-web-546203b0e836c332.part-aa", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/photocraft/app/photocraft-web-546203b0e836c332.part-aa"))),
+    ("app/photocraft-web-546203b0e836c332.part-ab", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/photocraft/app/photocraft-web-546203b0e836c332.part-ab"))),
+    ("app/snippets/eframe-d31a8450ea12dfc1/inline0.js", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/photocraft/app/snippets/eframe-d31a8450ea12dfc1/inline0.js"))),
+    ("ATTRIBUTION.md", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/photocraft/ATTRIBUTION.md"))),
+    ("LICENSE-APACHE", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/photocraft/LICENSE-APACHE"))),
+    ("LICENSE-MIT", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/photocraft/LICENSE-MIT"))),
+    ("NOTICE", include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/photocraft/NOTICE"))),
+];
+
+/// PhotoCraft 运行时资源目录：优先 exe 同级的 photocraft/，否则退回数据目录下的 photocraft/；
+/// 目录里没有的文件由 PHOTOCRAFT_EMBED 内嵌资源兜底。
 fn photocraft_dir() -> PathBuf {
     if let Some(d) = std::env::current_exe()
         .ok()
@@ -1359,23 +1379,30 @@ pub fn run() {
             let rel: PathBuf = segs.iter().collect();
             let dir = photocraft_dir();
             let full = dir.join(&rel);
-            match std::fs::read(&full) {
-                Ok(bytes) => {
-                    let mime = web_mime(&rel.to_string_lossy().replace('\\', "/"));
-                    proto_reply(tauri::http::StatusCode::OK, mime, bytes)
-                }
-                Err(_) if rel.extension().is_some_and(|e| e == "html") || segs.len() == 1 && segs[0] == "index.html" => {
-                    proto_reply(
-                        tauri::http::StatusCode::NOT_FOUND,
-                        "text/html; charset=utf-8",
-                        missing_photocraft_html(&dir),
-                    )
-                }
-                Err(_) => proto_reply(
+            let key = segs.join("/");
+            // 外部 photocraft/ 目录优先（便于自行更新 PhotoCraft），没有就用内嵌资源兜底。
+            let bytes = match std::fs::read(&full) {
+                Ok(b) => Some(b),
+                Err(_) => PHOTOCRAFT_EMBED
+                    .iter()
+                    .find(|(p, _)| *p == key)
+                    .map(|(_, b)| b.to_vec()),
+            };
+            if let Some(bytes) = bytes {
+                return proto_reply(tauri::http::StatusCode::OK, web_mime(&key), bytes);
+            }
+            if key.ends_with(".html") {
+                proto_reply(
+                    tauri::http::StatusCode::NOT_FOUND,
+                    "text/html; charset=utf-8",
+                    missing_photocraft_html(&dir),
+                )
+            } else {
+                proto_reply(
                     tauri::http::StatusCode::NOT_FOUND,
                     "text/plain; charset=utf-8",
                     b"Not Found".to_vec(),
-                ),
+                )
             }
         })
         .setup(|app| {
